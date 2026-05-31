@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f5a623" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Byggeleder" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <title>Byggeleder Assistent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #161b27;
+      --surface2: #1e2537;
+      --border: #2a3347;
+      --accent: #f5a623;
+      --accent-light: #ffc44d;
+      --text: #e8e4dc;
+      --text-dim: #8a8f9c;
+      --text-mid: #c8d3e0;
+      --green: #22c55e;
+      --green-bg: #0d1f14;
+      --red: #f87171;
+      --red-bg: #2a1515;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overflow: hidden;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 700px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--surface);
+      border-bottom: 2px solid var(--accent);
+      padding: 12px 16px;
+      padding-top: calc(12px + var(--safe-top));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .header-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.7rem; color: var(--accent); letter-spacing: 2px; line-height: 1; }
+    .header-sub { font-size: 0.7rem; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-top: 1px; }
+    .header-icon { font-size: 1.9rem; }
+
+    /* ── Tab Bar ── */
+    .tab-bar {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex-shrink: 0;
+    }
+    .tab-bar::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 1;
+      min-width: 70px;
+      padding: 10px 6px;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      color: var(--text-dim);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s;
+      letter-spacing: 0.3px;
+    }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-btn:active { opacity: 0.7; }
+
+    /* ── Content ── */
+    .tab-panel { display: none; flex: 1; overflow: hidden; flex-direction: column; }
+    .tab-panel.active { display: flex; }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── Forms ── */
+    .section-label {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      margin-top: 12px;
+      display: block;
+    }
+    .section-label:first-child { margin-top: 0; }
+
+    textarea, input, select {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.88rem;
+      padding: 10px 12px;
+      resize: vertical;
+      transition: border-color 0.2s;
+      -webkit-appearance: none;
+    }
+    textarea:focus, input:focus, select:focus { outline: none; border-color: var(--accent); }
+    select { cursor: pointer; }
+    select option { background: var(--surface); }
+
+    /* ── Mode Switcher ── */
+    .mode-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .mode-btn {
+      padding: 6px 12px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text-dim);
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .mode-btn.active { background: var(--accent); border-color: var(--accent); color: #0f1117; font-weight: 600; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-block;
+      padding: 11px 20px;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #0f1117;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 10px;
+      width: 100%;
+      text-align: center;
+    }
+    .btn:active { opacity: 0.8; transform: scale(0.98); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.secondary {
+      background: var(--surface2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-row { display: flex; gap: 8px; margin-top: 10px; }
+    .btn-row .btn { margin-top: 0; }
+
+    /* ── Result Box ── */
+    .result-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: var(--surface2);
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-dim);
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      cursor: pointer;
+    }
+    .copy-btn:active { background: var(--accent); color: #0f1117; border-color: var(--accent); }
+    .result-text {
+      padding: 14px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.78rem;
+      line-height: 1.65;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-mid);
+    }
+
+    .error-box {
+      background: var(--red-bg);
+      border: 1px solid #8b2020;
+      border-radius: 8px;
+      color: var(--red);
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+    }
+
+    /* ── Leverancer ── */
+    .lev-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 380px) { .lev-grid { grid-template-columns: 1fr; } }
+
+    .lev-card {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+      user-select: none;
+    }
+    .lev-card:active { opacity: 0.8; }
+    .lev-card.done { border-color: var(--green); background: var(--green-bg); }
+    .lev-check { font-size: 1.2rem; flex-shrink: 0; margin-top: 1px; }
+    .lev-name { font-size: 0.82rem; color: var(--text); font-weight: 600; display: block; }
+    .lev-desc { font-size: 0.7rem; color: var(--text-dim); margin-top: 2px; display: block; }
+
+    .status-bar {
+      display: flex;
+      gap: 16px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-radius: 8px;
+      margin-bottom: 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .s-done { color: var(--green); }
+    .s-miss { color: var(--accent); }
+
+    /* ── Chat ── */
+    #chat-panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    #chat-panel.active { display: flex; }
+
+    .chat-msgs {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .bubble-wrap {
+      display: flex;
+      gap: 8px;
+      max-width: 88%;
+    }
+    .bubble-wrap.user { align-self: flex-end; flex-direction: row-reverse; }
+
+    .bubble-icon { font-size: 1.3rem; flex-shrink: 0; padding-top: 2px; }
+
+    .bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--text-mid);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .bubble-wrap.assistant .bubble { border-left: 3px solid var(--accent); }
+    .bubble-wrap.user .bubble { background: #1e2f1a; border-color: #2d4a26; color: #d4eacc; }
+
+    .typing-dot { animation: blink 1.2s infinite; }
+    .typing-dot:nth-child(2) { animation-delay: 0.3s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.6s; }
+    @keyframes blink { 0%,100%{opacity:0} 50%{opacity:1} }
+
+    .chat-input-area {
+      display: flex;
+      gap: 8px;
+      padding: 10px 14px;
+      padding-bottom: calc(10px + var(--safe-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .chat-input-area textarea {
+      flex: 1;
+      resize: none;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      min-height: 42px;
+      max-height: 120px;
+    }
+    .send-btn {
+      padding: 10px 14px;
+      background: var(--accent);
+      border: none;
+      border-radius: 10px;
+      color: #0f1117;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-weight: 700;
+      font-size: 1.2rem;
+      cursor: pointer;
+      align-self: flex-end;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .send-btn:active { opacity: 0.7; }
+    .send-btn:disabled { opacity: 0.35; }
+
+    .loading-spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .spacer { height: 8px; }
+  </style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Header -->
+  <div class="header">
+    <span class="header-icon">👷</span>
+    <div>
+      <div class="header-logo">Byggeleder</div>
+      <div class="header-sub">AI Assistent</div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab('mail')">📧 Mails</button>
+    <button class="tab-btn" onclick="switchTab('opgave')">📋 Opgaver</button>
+    <button class="tab-btn" onclick="switchTab('kontrakt')">📄 Kontrakter</button>
+    <button class="tab-btn" onclick="switchTab('lev')">✅ Leverancer</button>
+    <button class="tab-btn" onclick="switchTab('chat')">💬 Chat</button>
+  </div>
+
+  <!-- ══ MAIL TAB ══ -->
+  <div class="tab-panel active" id="panel-mail">
+    <div class="scroll-area">
+      <div class="mode-row">
+        <button class="mode-btn active" onclick="setMode('mail','skriv',this)">✍️ Skriv mail</button>
+        <button class="mode-btn" onclick="setMode('mail','laes',this)">🔍 Analyser mail</button>
+      </div>
+
+      <div id="mail-skriv">
+        <span class="section-label">Mailtype</span>
+        <select id="mail-type">
+          <option value="rykker">Rykker til UE</option>
+          <option value="mangel">Mangelmelding</option>
+          <option value="frist">Fristforlængelse</option>
+          <option value="dagbod">Dagbod varsel</option>
+          <option value="aflevering">Afleveringsindkaldelse</option>
+          <option value="svar">Svar på henvendelse</option>
+        </select>
+
+        <span class="section-label">Hvad skal mailen handle om?</span>
+        <textarea id="mail-input" rows="4" placeholder="F.eks.: Rykker til VVS-firma for manglende KS-dokumentation, frist var 15. maj..."></textarea>
+
+        <span class="section-label">Ekstra kontekst (valgfri)</span>
+        <textarea id="mail-context" rows="2" placeholder="F.eks.: AB18, projekt Hedehuset, sag 2024-114..."></textarea>
+
+        <button class="btn" onclick="runMail()">✉️ Generer mail</button>
+      </div>
+
+      <div id="mail-laes" style="display:none">
+        <span class="section-label">Indsæt mail der skal analyseres</span>
+        <textarea id="mail-laes-input" rows="8" placeholder="Indsæt mailindhold her..."></textarea>
+        <button class="btn" onclick="runMailAnalyse()">🔍 Analyser mail</button>
+      </div>
+
+      <div id="mail-result"></div>
+    </div>
+  </div>
+
+  <!-- ══ OPGAVE TAB ══ -->
+  <div class="tab-panel" id="panel-opgave">
+    <div class="scroll-area">
+      <div class="mode-row">
+        <button class="mode-btn active" onclick="setMode('opgave','gennemgang',this)">Gennemgå</button>
+        <button class="mode-btn" onclick="setMode('opgave','maengder',this)">Mængder</button>
+        <button class="mode-btn" onclick="setMode('opgave','risici',this)">Risici</button>
+        <button class="mode-btn" onclick="setMode('opgave','spoerg',this)">Spørgsmål</button>
+      </div>
+
+      <span class="section-label">Indsæt opgavebeskrivelse eller mængder</span>
+      <textarea id="opgave-input" rows="10" placeholder="Indsæt tekst fra tilbud, beskrivelse, mængdeliste..."></textarea>
+      <button class="btn" onclick="runOpgave()">🔍 Analyser</button>
+      <div id="opgave-result"></div>
+    </div>
+  </div>
+
+  <!-- ══ KONTRAKT TAB ══ -->
+  <div class="tab-panel" id="panel-kontrakt">
+    <div class="scroll-area">
+      <div class="mode-row">
+        <button class="mode-btn active" onclick="setMode('kontrakt','analyse',this)">Analyser</button>
+        <button class="mode-btn" onclick="setMode('kontrakt','frister',this)">Frister</button>
+        <button class="mode-btn" onclick="setMode('kontrakt','forpligtelser',this)">UE-pligter</button>
+        <button class="mode-btn" onclick="setMode('kontrakt','ab18',this)">AB18 tjek</button>
+      </div>
+
+      <span class="section-label">Indsæt kontrakttekst eller klausul</span>
+      <textarea id="kontrakt-input" rows="10" placeholder="Indsæt kontrakt, SB, SAB, særlige betingelser..."></textarea>
+      <button class="btn" onclick="runKontrakt()">📄 Gennemgå kontrakt</button>
+      <div id="kontrakt-result"></div>
+    </div>
+  </div>
+
+  <!-- ══ LEVERANCER TAB ══ -->
+  <div class="tab-panel" id="panel-lev">
+    <div class="scroll-area">
+      <span class="section-label">Underentreprenør</span>
+      <input type="text" id="lev-ue" placeholder="F.eks. VVS-firma Hansen A/S" />
+      <div class="spacer"></div>
+
+      <div class="lev-grid" id="lev-grid">
+        <!-- cards inserted by JS -->
+      </div>
+
+      <div class="status-bar">
+        <span class="s-done" id="lev-done-count">✅ Modtaget: 0</span>
+        <span class="s-miss" id="lev-miss-count">⚠️ Mangler: 8</span>
+      </div>
+
+      <span class="section-label">Ekstra bemærkning (valgfri)</span>
+      <input type="text" id="lev-note" placeholder="F.eks. aflevering 1. juni, dagbod løber..." />
+
+      <div class="btn-row">
+        <button class="btn" onclick="runLevRykker()">📧 Generer rykker</button>
+        <button class="btn secondary" onclick="runLevSpoerg()">❓ Spørgsmål</button>
+      </div>
+      <div id="lev-result"></div>
+    </div>
+  </div>
+
+  <!-- ══ CHAT TAB ══ -->
+  <div class="tab-panel" id="panel-chat">
+    <div class="chat-msgs" id="chat-msgs">
+      <div class="bubble-wrap assistant">
+        <span class="bubble-icon">🏗️</span>
+        <div class="bubble">Hej! Jeg er din byggeleder-assistent. Stil mig et spørgsmål om byggeri, kontrakter, dokumentation, UE-håndtering eller hvad du ellers har brug for. 👷</div>
+      </div>
+    </div>
+    <div class="chat-input-area">
+      <textarea id="chat-input" rows="1" placeholder="Skriv dit spørgsmål..." onkeydown="chatKeydown(event)"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendChat()">➤</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── Config ──────────────────────────────────────────────────────────────────
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const MODEL   = 'claude-sonnet-4-20250514';
+const SYSTEM  = `Du er en erfaren byggeleder-assistent med dyb viden om dansk byggeri, entrepriseret, byggeledelse og tekniske installationer. Du hjælper byggeledere med at læse og skrive professionelle mails, gennemgå opgavebeskrivelser og mængder, analysere kontrakter (AB18, ABT18 mv.), holde styr på UE-leverancer (KS, CX, indregulering, D&V, aftestningsrapporter), og stille de rigtige spørgsmål til underentreprenører. Svar altid på dansk. Vær konkret og professionel med korrekt fagterminologi.`;
+
+// ── State ───────────────────────────────────────────────────────────────────
+const state = {
+  mail:     { mode: 'skriv' },
+  opgave:   { mode: 'gennemgang' },
+  kontrakt: { mode: 'analyse' },
+  chat:     { history: [] }
+};
+
+const LEVERANCER = [
+  { id:'ks',          label:'KS-dokumentation',       desc:'Kvalitetssikring fra UE' },
+  { id:'cx',          label:'CX (Commissioning)',      desc:'Idriftsættelses-rapporter' },
+  { id:'indregulering',label:'Indreguleringsprotokoller', desc:'VVS, ventilation, el mv.' },
+  { id:'dv',          label:'D&V Materiale',           desc:'Drifts- og vedligeholdelse' },
+  { id:'aftestning',  label:'Aftestningsrapporter',    desc:'Funktionsafprøvning' },
+  { id:'asbuilt',     label:'As-built Tegninger',      desc:'Opdaterede tegninger' },
+  { id:'garantier',   label:'Garantierklæringer',      desc:'Produkt- og arbejdsgarantier' },
+  { id:'ce',          label:'CE-dokumentation',        desc:'Overensstemmelseserklæringer' },
+];
+const levChecked = {};
+
+// ── Tabs ────────────────────────────────────────────────────────────────────
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  const btns = document.querySelectorAll('.tab-btn');
+  const order = ['mail','opgave','kontrakt','lev','chat'];
+  btns[order.indexOf(id)].classList.add('active');
+  if (id === 'chat') setTimeout(() => scrollChatBottom(), 50);
+}
+
+// ── Mode Switcher ───────────────────────────────────────────────────────────
+function setMode(tab, mode, btn) {
+  state[tab].mode = mode;
+  btn.closest('.mode-row').querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  if (tab === 'mail') {
+    document.getElementById('mail-skriv').style.display = mode === 'skriv' ? '' : 'none';
+    document.getElementById('mail-laes').style.display  = mode === 'laes'  ? '' : 'none';
+    document.getElementById('mail-result').innerHTML = '';
+  }
+}
+
+// ── API Call ─────────────────────────────────────────────────────────────────
+async function callAPI(messages) {
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 1000, system: SYSTEM, messages })
+  });
+  if (!res.ok) throw new Error('API fejl: ' + res.status);
+  const data = await res.json();
+  return data.content?.map(b => b.text || '').join('') || '';
+}
+
+function showLoading(containerId) {
+  document.getElementById(containerId).innerHTML =
+    `<div class="result-box" style="padding:14px;color:var(--text-dim);font-size:0.85rem">
+      <span class="loading-spinner"></span>Henter svar fra AI...
+    </div>`;
+}
+
+function showResult(containerId, text) {
+  document.getElementById(containerId).innerHTML =
+    `<div class="result-box">
+      <div class="result-header">
+        <span>Resultat</span>
+        <button class="copy-btn" onclick="copyText(this)">📋 Kopiér</button>
+      </div>
+      <div class="result-text" data-text="${escHtml(text)}">${escHtml(text)}</div>
+    </div>`;
+}
+
+function showError(containerId, msg) {
+  document.getElementById(containerId).innerHTML =
+    `<div class="error-box">⚠️ ${msg}</div>`;
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function copyText(btn) {
+  const text = btn.closest('.result-box').querySelector('.result-text').dataset.text;
+  navigator.clipboard.writeText(text).then(() => { btn.textContent = '✅ Kopieret!'; setTimeout(()=>btn.textContent='📋 Kopiér',2000); });
+}
+
+// ── Mail ────────────────────────────────────────────────────────────────────
+const mailLabels = { rykker:'Rykker til UE', mangel:'Mangelmelding', frist:'Fristforlængelse', dagbod:'Dagbod varsel', aflevering:'Afleveringsindkaldelse', svar:'Svar på henvendelse' };
+
+async function runMail() {
+  const type    = document.getElementById('mail-type').value;
+  const input   = document.getElementById('mail-input').value.trim();
+  const context = document.getElementById('mail-context').value.trim();
+  if (!input) { alert('Beskriv hvad mailen skal handle om'); return; }
+  showLoading('mail-result');
+  try {
+    const prompt = `Skriv en professionel mail af typen "${mailLabels[type]}" med følgende indhold:\n\n${input}\n\nEkstra kontekst: ${context || 'Ingen'}\n\nFormatér med Emne: og mailindhold.`;
+    const result = await callAPI([{ role:'user', content: prompt }]);
+    showResult('mail-result', result);
+  } catch(e) { showError('mail-result', e.message); }
+}
+
+async function runMailAnalyse() {
+  const input = document.getElementById('mail-laes-input').value.trim();
+  if (!input) { alert('Indsæt en mail der skal analyseres'); return; }
+  showLoading('mail-result');
+  try {
+    const prompt = `Analyser og opsummer denne mail. Identificer: 1) Hvad ønsker de? 2) Hvad skal jeg som byggeleder reagere på? 3) Er der faldgruber eller juridiske implikationer?\n\nMail:\n${input}`;
+    const result = await callAPI([{ role:'user', content: prompt }]);
+    showResult('mail-result', result);
+  } catch(e) { showError('mail-result', e.message); }
+}
+
+// ── Opgave ──────────────────────────────────────────────────────────────────
+const opgavePrompts = {
+  gennemgang: t => `Gennemgå denne opgavebeskrivelse som erfaren byggeleder. Opsummer hvad der skal udføres, hvad der er uklart, og hvad jeg skal være opmærksom på:\n\n${t}`,
+  maengder:   t => `Analyser disse mængder og identificér eventuelle fejl, mangler eller usandsynlige tal:\n\n${t}`,
+  risici:     t => `Identificér de 5-10 vigtigste risici i denne opgavebeskrivelse (tid, kvalitet, grænseflader):\n\n${t}`,
+  spoerg:     t => `Generer konkrete spørgsmål jeg bør stille underentreprenøren baseret på denne beskrivelse:\n\n${t}`,
+};
+
+async function runOpgave() {
+  const input = document.getElementById('opgave-input').value.trim();
+  if (!input) { alert('Indsæt opgavebeskrivelse eller mængder'); return; }
+  showLoading('opgave-result');
+  try {
+    const result = await callAPI([{ role:'user', content: opgavePrompts[state.opgave.mode](input) }]);
+    showResult('opgave-result', result);
+  } catch(e) { showError('opgave-result', e.message); }
+}
+
+// ── Kontrakt ────────────────────────────────────────────────────────────────
+const kontraktPrompts = {
+  analyse:        t => `Analyser denne kontraktklausul som byggeleder. Fremhæv vigtige punkter og hvad jeg skal holde øje med:\n\n${t}`,
+  frister:        t => `Udtræk alle frister og deadlines fra denne kontrakt i en overskuelig liste:\n\n${t}`,
+  forpligtelser:  t => `List alle underentreprenørens forpligtelser og leverancer fra denne kontrakt:\n\n${t}`,
+  ab18:           t => `Lav en AB18-tjekliste for denne entreprise. Hvad skal jeg som byggeleder sikre er på plads?\n\n${t}`,
+};
+
+async function runKontrakt() {
+  const input = document.getElementById('kontrakt-input').value.trim();
+  if (!input) { alert('Indsæt kontrakttekst'); return; }
+  showLoading('kontrakt-result');
+  try {
+    const result = await callAPI([{ role:'user', content: kontraktPrompts[state.kontrakt.mode](input) }]);
+    showResult('kontrakt-result', result);
+  } catch(e) { showError('kontrakt-result', e.message); }
+}
+
+// ── Leverancer ──────────────────────────────────────────────────────────────
+function buildLevGrid() {
+  const grid = document.getElementById('lev-grid');
+  grid.innerHTML = LEVERANCER.map(l => `
+    <div class="lev-card ${levChecked[l.id]?'done':''}" id="lev-card-${l.id}" onclick="toggleLev('${l.id}')">
+      <span class="lev-check">${levChecked[l.id]?'✅':'⬜'}</span>
+      <span>
+        <span class="lev-name">${l.label}</span>
+        <span class="lev-desc">${l.desc}</span>
+      </span>
+    </div>`).join('');
+  updateLevStatus();
+}
+
+function toggleLev(id) {
+  levChecked[id] = !levChecked[id];
+  buildLevGrid();
+}
+
+function updateLevStatus() {
+  const done = LEVERANCER.filter(l => levChecked[l.id]).length;
+  const miss = LEVERANCER.length - done;
+  document.getElementById('lev-done-count').textContent = `✅ Modtaget: ${done}`;
+  document.getElementById('lev-miss-count').textContent = `⚠️ Mangler: ${miss}`;
+}
+
+async function runLevRykker() {
+  const ue   = document.getElementById('lev-ue').value.trim() || 'Underentreprenøren';
+  const note = document.getElementById('lev-note').value.trim();
+  const missing = LEVERANCER.filter(l => !levChecked[l.id]);
+  if (!missing.length) { alert('Ingen mangler – alle leverancer er markeret som modtaget!'); return; }
+  const mangler = missing.map(m => `- ${m.label}: ${m.desc}`).join('\n');
+  showLoading('lev-result');
+  try {
+    const prompt = `Skriv en professionel rykkerskrivelse til underentreprenøren "${ue}" vedr. manglende afleveringsdokumentation.\n\nMangler:\n${mangler}\n\n${note ? 'Ekstra note: '+note : ''}\n\nVær venlig men bestemt, og henvis til AB18 §10 om dokumentationspligt.`;
+    const result = await callAPI([{ role:'user', content: prompt }]);
+    showResult('lev-result', result);
+  } catch(e) { showError('lev-result', e.message); }
+}
+
+async function runLevSpoerg() {
+  const ue  = document.getElementById('lev-ue').value.trim() || 'UE';
+  const missing = LEVERANCER.filter(l => !levChecked[l.id]);
+  if (!missing.length) { alert('Ingen mangler!'); return; }
+  const mangler = missing.map(m => m.label).join(', ');
+  showLoading('lev-result');
+  try {
+    const prompt = `Generer konkrete opfølgningsspørgsmål jeg kan stille "${ue}" om status på: ${mangler}. Spørgsmålene skal være præcise og professionelle.`;
+    const result = await callAPI([{ role:'user', content: prompt }]);
+    showResult('lev-result', result);
+  } catch(e) { showError('lev-result', e.message); }
+}
+
+// ── Chat ────────────────────────────────────────────────────────────────────
+function scrollChatBottom() {
+  const el = document.getElementById('chat-msgs');
+  el.scrollTop = el.scrollHeight;
+}
+
+function chatKeydown(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(); }
+}
+
+function addBubble(role, text, isTyping) {
+  const msgs = document.getElementById('chat-msgs');
+  const wrap = document.createElement('div');
+  wrap.className = `bubble-wrap ${role}`;
+  wrap.id = isTyping ? 'typing-bubble' : '';
+  wrap.innerHTML = `
+    <span class="bubble-icon">${role==='assistant'?'🏗️':'👷'}</span>
+    <div class="bubble">${isTyping ? '<span class="typing-dot">.</span><span class="typing-dot">.</span><span class="typing-dot">.</span>' : escHtml(text)}</div>`;
+  msgs.appendChild(wrap);
+  scrollChatBottom();
+  return wrap;
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text  = input.value.trim();
+  if (!text) return;
+
+  input.value = '';
+  input.style.height = '';
+  document.getElementById('send-btn').disabled = true;
+
+  addBubble('user', text);
+  state.chat.history.push({ role: 'user', content: text });
+
+  const typingEl = addBubble('assistant', '', true);
+
+  try {
+    const result = await callAPI(state.chat.history);
+    typingEl.remove();
+    state.chat.history.push({ role: 'assistant', content: result });
+    addBubble('assistant', result);
+  } catch(e) {
+    typingEl.remove();
+    addBubble('assistant', '⚠️ Fejl: Kunne ikke kontakte AI. Tjek din internetforbindelse.');
+  }
+
+  document.getElementById('send-btn').disabled = false;
+  input.focus();
+}
+
+// Auto-resize chat textarea
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = '';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+
+// ── Init ────────────────────────────────────────────────────────────────────
+buildLevGrid();
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>
